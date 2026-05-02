@@ -1,0 +1,36 @@
+name: Email Agent
+
+on:
+  schedule:
+    # Every 5 minutes, all day — operating hours enforced inside the script
+    - cron: '*/5 * * * *'
+  workflow_dispatch: # allows manual trigger from the GitHub UI
+
+jobs:
+  run-agent:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4  # kill if it hangs before the next 5-min tick
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Write credentials.json
+        run: echo '${{ secrets.GOOGLE_CREDENTIALS_JSON }}' > credentials.json
+
+      - name: Write token.json
+        run: echo '${{ secrets.GOOGLE_TOKEN_JSON }}' > token.json
+
+      - name: Run agent
+        env:
+          AGENT_NAME: ${{ secrets.AGENT_NAME }}
+        run: node src/run-once.js
